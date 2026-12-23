@@ -1,0 +1,50 @@
+{
+  "preset": "landscape_1080p",
+  "output": "kheerganga_sample.mp4",
+  "global_grade": {
+    "contrast": 1.06,
+    "saturation": 1.12,
+    "warmth": 0.03
+  },
+  "clips": [
+    {
+      "src": "20261219_115725.mp4",
+      "in": 0.0,
+      "out": 4.0,
+      "fit": "cover",
+      "speed": 1.0,
+      "keep_audio": true,
+      "audio_gain": 0.8
+    },
+    {
+      "src": "20261219_135324.jpg",
+      "type": "image",
+      "duration": 3.5,
+      "fit": "cover",
+      "ken_burns": "zoom_in",
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.4
+      }
+    }
+  ],
+  "overlays": [
+    {
+      "style": "center_title",
+      "text": "KHEERGANGA TREK",
+      "subtitle": "Parvati Valley • Himachal Pradesh",
+      "start": 0.4,
+      "duration": 3.0,
+      "fade": 0.4
+    },
+    {
+      "style": "lower_third",
+      "text": "On the Trail",
+      "subtitle": "Day 01",
+      "start": 4.2,
+      "duration": 2.5,
+      "fade": 0.35
+    }
+  ],
+  "audio_tracks": []
+}

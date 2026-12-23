@@ -1,0 +1,399 @@
+{
+  "preset": "vertical_1080p",
+  "output": "Kheerganga_Trek_9x16_Instagram.mp4",
+  "clips": [
+    {
+      "src": "20261219_115725.mp4",
+      "in": 0.0,
+      "out": 2.23,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_120139.mp4",
+      "in": 6.8,
+      "out": 10.0,
+      "speed": 1.48,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.05, "saturation": 1.08 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_120217.mp4",
+      "in": 4.0,
+      "out": 7.25,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_120426.mp4",
+      "in": 0.8,
+      "out": 4.03,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_124355.mp4",
+      "in": 2.3,
+      "out": 5.54,
+      "speed": 1.5,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.06, "saturation": 1.10 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_124946.mp4",
+      "in": 0.2,
+      "out": 3.44,
+      "speed": 2.0,
+      "fit": "cover",
+      "grade": { "contrast": 1.05, "saturation": 1.07 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_135324.jpg",
+      "type": "image",
+      "duration": 1.09,
+      "fit": "blur_bg",
+      "ken_burns": "zoom_in",
+      "grade": { "contrast": 1.05, "saturation": 1.06 }
+    },
+    {
+      "src": "20261219_140553.mp4",
+      "in": 0.8,
+      "out": 2.96,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_141415.mp4",
+      "in": 10.2,
+      "out": 12.9,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_141645.mp4",
+      "in": 0.0,
+      "out": 2.71,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": true,
+      "audio_gain": 0.50,
+      "audio_fade": 0.08
+    },
+    {
+      "src": ".cache/composites/comp_waterfall_diptych.mp4",
+      "in": 0.0,
+      "out": 2.70,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_142400.mp4",
+      "in": 24.0,
+      "out": 25.95,
+      "speed": 1.2,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.05, "saturation": 1.05 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_145313.mp4",
+      "in": 0.5,
+      "out": 2.1,
+      "speed": 1.5,
+      "fit": "cover",
+      "grade": { "contrast": 1.05, "saturation": 1.06 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_152534.jpg",
+      "type": "image",
+      "duration": 2.16,
+      "fit": "blur_bg",
+      "preserve_face": true
+    },
+    {
+      "src": "20261219_190640.mp4",
+      "in": 2.4,
+      "out": 5.5,
+      "speed": 1.14,
+      "fit": "cover",
+      "grade": { "brightness": 0.04, "contrast": 1.06 },
+      "keep_audio": false,
+      "transition_in": { "type": "fadeblack", "duration": 0.36 }
+    },
+    {
+      "src": "20261219_190913.mp4",
+      "in": 0.0,
+      "out": 1.62,
+      "speed": 1.0,
+      "fit": "cover",
+      "grade": { "brightness": 0.04, "contrast": 1.08 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_203454.mp4",
+      "in": 1.0,
+      "out": 3.7,
+      "speed": 1.0,
+      "fit": "cover",
+      "grade": { "brightness": 0.03, "contrast": 1.08 },
+      "keep_audio": true,
+      "audio_gain": 0.50,
+      "audio_fade": 0.25
+    },
+    {
+      "src": ".cache/composites/comp_night_camp.mp4",
+      "in": 0.0,
+      "out": 4.32,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261220_080351.mp4",
+      "in": 0.7,
+      "out": 4.9,
+      "speed": 1.29,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.05, "saturation": 1.08 },
+      "keep_audio": false,
+      "transition_in": { "type": "fade", "duration": 0.36 }
+    },
+    {
+      "src": "20261220_080614.mp4",
+      "in": 43.3,
+      "out": 47.6,
+      "speed": 2.0,
+      "fit": "cover",
+      "grade": { "contrast": 1.05, "saturation": 1.08 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261220_081325.mp4",
+      "in": 1.4,
+      "out": 4.4,
+      "speed": 1.39,
+      "fit": "cover",
+      "grade": { "contrast": 1.06, "saturation": 1.10 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261220_081721.mp4",
+      "in": 0.1,
+      "out": 1.2,
+      "speed": 1.0,
+      "fit": "cover",
+      "grade": { "contrast": 1.04, "saturation": 1.06 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261220_081755.mp4",
+      "in": 2.9,
+      "out": 5.4,
+      "speed": 1.16,
+      "fit": "cover",
+      "grade": { "contrast": 1.06, "saturation": 1.08 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261220_083032.jpg",
+      "type": "image",
+      "duration": 1.61,
+      "fit": "blur_bg",
+      "preserve_face": true
+    },
+    {
+      "src": "20261220_090534.jpg",
+      "type": "image",
+      "duration": 1.65,
+      "fit": "blur_bg",
+      "preserve_face": true
+    },
+    {
+      "src": "20261220_154535.jpg",
+      "type": "image",
+      "duration": 1.60,
+      "fit": "blur_bg",
+      "ken_burns": "zoom_out",
+      "grade": { "brightness": 0.04, "contrast": 1.06, "saturation": 1.08 }
+    },
+    {
+      "src": "20261220_154621.mp4",
+      "in": 1.4,
+      "out": 7.4,
+      "speed": 1.11,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.06, "saturation": 1.10 },
+      "keep_audio": true,
+      "audio_gain": 0.34,
+      "audio_fade": 0.80
+    }
+  ],
+  "overlays": [
+    {
+      "style": "hero_title",
+      "kicker": "PARVATI VALLEY  •  SNOW TREK",
+      "text": "KHEERGANGA",
+      "subtitle": "2,960m  •  19–20 Dec",
+      "accent_rgba": [255, 206, 110, 255],
+      "start": 0.15,
+      "duration": 2.00,
+      "fade": 0.30
+    },
+    {
+      "style": "chapter_marker",
+      "kicker": "ACT I  •  DAY 1 AFTERNOON",
+      "text": "The Ascent Begins",
+      "subtitle": "Barshaini Bridge → Snow Trail",
+      "accent_rgba": [110, 232, 205, 255],
+      "start": 2.40,
+      "duration": 1.90,
+      "fade": 0.25
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "12:04  •  PARVATI RIVER TRAIL",
+      "accent_rgba": [110, 232, 205, 255],
+      "start": 7.75,
+      "duration": 2.90,
+      "fade": 0.25
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "14:05  •  PINE FOREST CLIMB",
+      "accent_rgba": [165, 235, 165, 255],
+      "start": 15.85,
+      "duration": 1.90,
+      "fade": 0.22
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "14:16  •  SNOW BRIDGE",
+      "accent_rgba": [160, 226, 255, 255],
+      "start": 20.70,
+      "duration": 2.40,
+      "fade": 0.25
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "15:25  •  BASE CAMP ARRIVAL",
+      "accent_rgba": [255, 210, 120, 255],
+      "start": 28.80,
+      "duration": 1.60,
+      "fade": 0.22
+    },
+    {
+      "style": "chapter_marker",
+      "kicker": "ACT II  •  DAY 1 NIGHT",
+      "text": "Sub-Zero Camp",
+      "subtitle": "Hot Chai • Torchlight Snow • Bukhari",
+      "accent_rgba": [255, 180, 95, 255],
+      "start": 30.80,
+      "duration": 2.30,
+      "fade": 0.25
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "19:09  •  HOT CHAI IN SNOW",
+      "accent_rgba": [255, 180, 95, 255],
+      "start": 33.35,
+      "duration": 1.40,
+      "fade": 0.18
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "20:34  •  TORCHLIGHT WALK",
+      "accent_rgba": [180, 220, 255, 255],
+      "start": 35.00,
+      "duration": 2.35,
+      "fade": 0.22
+    },
+    {
+      "style": "chapter_marker",
+      "kicker": "ACT III  •  DAY 2 DAWN",
+      "text": "Above the Clouds",
+      "subtitle": "20 Dec • Fresh Snow & Hot Springs",
+      "accent_rgba": [145, 220, 255, 255],
+      "start": 41.80,
+      "duration": 2.80,
+      "fade": 0.25
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "08:06  •  KHEERGANGA TEMPLE",
+      "accent_rgba": [120, 235, 175, 255],
+      "start": 44.90,
+      "duration": 1.85,
+      "fade": 0.22
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "08:13  •  SACRED HOT SPRING",
+      "accent_rgba": [110, 232, 205, 255],
+      "start": 47.05,
+      "duration": 1.90,
+      "fade": 0.22
+    },
+    {
+      "style": "telemetry_pill",
+      "text": "09:05  •  SUMMIT RIDGE",
+      "accent_rgba": [255, 206, 110, 255],
+      "start": 54.05,
+      "duration": 1.40,
+      "fade": 0.20
+    },
+    {
+      "style": "chapter_marker",
+      "kicker": "DAY 2  •  15:46",
+      "text": "Back to the Valley",
+      "subtitle": "Return Across Parvati River",
+      "accent_rgba": [110, 232, 205, 255],
+      "start": 55.65,
+      "duration": 1.85,
+      "fade": 0.25
+    },
+    {
+      "style": "outro_card",
+      "kicker": "19 – 20 DEC  •  2,960M",
+      "text": "KHEERGANGA",
+      "subtitle": "Afternoon Ascent  •  Night Camp  •  Return",
+      "accent_rgba": [255, 206, 110, 255],
+      "start": 58.80,
+      "duration": 3.50,
+      "fade": 0.40
+    }
+  ],
+  "audio_tracks": [
+    {
+      "src": ".cache/music/Porch_Swing_Days_slower.mp3",
+      "in": 0.0,
+      "volume": 0.48,
+      "fade_in": 0.6,
+      "fade_out": 2.2,
+      "loop": false,
+      "duck_on_clip_audio": true
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Local Python environment and caches
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Large raw and exported media (keep folder placeholders)
+raw-media/*
+!raw-media/.gitkeep
+export/*
+!export/.gitkeep
+style-reference/*
+!style-reference/.gitkeep
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,403 @@
+{
+  "preset": "vertical_1080p",
+  "output": "Kheerganga_Trek_9x16_Instagram.mp4",
+  "clips": [
+    {
+      "src": "20261219_124355.mp4",
+      "in": 2.2,
+      "out": 5.5,
+      "speed": 0.96,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.07, "saturation": 1.12 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_115725.mp4",
+      "in": 0.0,
+      "out": 2.40,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false,
+      "transition_in": { "type": "whip_left", "duration": 0.28 }
+    },
+    {
+      "src": "20261219_120139.mp4",
+      "in": 6.8,
+      "out": 10.0,
+      "speed": 1.33,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.06, "saturation": 1.10 },
+      "keep_audio": false,
+      "transition_in": { "type": "smoothleft", "duration": 0.24 }
+    },
+    {
+      "src": "20261219_120217.mp4",
+      "in": 4.0,
+      "out": 7.0,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false,
+      "transition_in": { "type": "fade", "duration": 0.20 }
+    },
+    {
+      "src": "20261219_120426.mp4",
+      "in": 0.8,
+      "out": 4.1,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_124946.mp4",
+      "in": 0.2,
+      "out": 3.8,
+      "speed": 1.50,
+      "fit": "cover",
+      "grade": { "contrast": 1.06, "saturation": 1.08 },
+      "keep_audio": false,
+      "transition_in": { "type": "whip_left", "duration": 0.26 }
+    },
+    {
+      "src": "20261219_135324.jpg",
+      "type": "image",
+      "duration": 1.60,
+      "fit": "blur_bg",
+      "ken_burns": "zoom_in",
+      "grade": { "contrast": 1.06, "saturation": 1.08 },
+      "transition_in": { "type": "zoom_blur", "duration": 0.24 }
+    },
+    {
+      "src": "20261219_140553.mp4",
+      "in": 0.8,
+      "out": 3.1,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_141415.mp4",
+      "in": 10.2,
+      "out": 12.8,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_141645.mp4",
+      "in": 0.0,
+      "out": 2.70,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": true,
+      "audio_gain": 0.55,
+      "audio_fade": 0.10
+    },
+    {
+      "src": ".cache/composites/comp_gorge_polaroids.mp4",
+      "in": 0.0,
+      "out": 3.24,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false,
+      "transition_in": { "type": "whip_up", "duration": 0.26 }
+    },
+    {
+      "src": "20261219_142400.mp4",
+      "in": 23.8,
+      "out": 26.0,
+      "speed": 1.0,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.06, "saturation": 1.08 },
+      "keep_audio": false,
+      "transition_in": { "type": "whip_left", "duration": 0.24 }
+    },
+    {
+      "src": "20261219_145313.mp4",
+      "in": 0.5,
+      "out": 2.1,
+      "speed": 1.14,
+      "fit": "cover",
+      "grade": { "contrast": 1.05, "saturation": 1.08 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_152534.jpg",
+      "type": "image",
+      "duration": 2.20,
+      "fit": "blur_bg",
+      "preserve_face": true
+    },
+    {
+      "src": "20261219_190640.mp4",
+      "in": 1.75,
+      "out": 3.35,
+      "speed": 0.62,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "brightness": 0.04, "contrast": 1.07 },
+      "keep_audio": false,
+      "transition_in": { "type": "fadeblack", "duration": 0.36 }
+    },
+    {
+      "src": "20261219_190913.mp4",
+      "in": 0.0,
+      "out": 1.62,
+      "speed": 1.0,
+      "fit": "cover",
+      "grade": { "brightness": 0.04, "contrast": 1.08 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261219_203454.mp4",
+      "in": 1.0,
+      "out": 3.7,
+      "speed": 1.0,
+      "fit": "cover",
+      "grade": { "brightness": 0.03, "contrast": 1.08 },
+      "keep_audio": true,
+      "audio_gain": 0.50,
+      "audio_fade": 0.25
+    },
+    {
+      "src": ".cache/composites/comp_night_polaroids.mp4",
+      "in": 0.0,
+      "out": 4.20,
+      "speed": 1.0,
+      "fit": "cover",
+      "preserve_face": true,
+      "keep_audio": false,
+      "transition_in": { "type": "whip_left", "duration": 0.26 }
+    },
+    {
+      "src": "20261220_080351.mp4",
+      "in": 0.7,
+      "out": 4.8,
+      "speed": 1.28,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.06, "saturation": 1.10 },
+      "keep_audio": false,
+      "transition_in": { "type": "fade", "duration": 0.36 }
+    },
+    {
+      "src": "20261220_080614.mp4",
+      "in": 43.3,
+      "out": 47.6,
+      "speed": 1.87,
+      "fit": "cover",
+      "grade": { "contrast": 1.06, "saturation": 1.10 },
+      "keep_audio": false,
+      "transition_in": { "type": "whip_up", "duration": 0.24 }
+    },
+    {
+      "src": "20261220_081325.mp4",
+      "in": 1.4,
+      "out": 4.4,
+      "speed": 1.36,
+      "fit": "cover",
+      "grade": { "contrast": 1.06, "saturation": 1.12 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261220_081721.mp4",
+      "in": 0.1,
+      "out": 1.3,
+      "speed": 1.0,
+      "fit": "cover",
+      "grade": { "contrast": 1.04, "saturation": 1.08 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261220_081755.mp4",
+      "in": 2.9,
+      "out": 5.4,
+      "speed": 1.14,
+      "fit": "cover",
+      "grade": { "contrast": 1.06, "saturation": 1.10 },
+      "keep_audio": false
+    },
+    {
+      "src": "20261220_083032.jpg",
+      "type": "image",
+      "duration": 1.80,
+      "fit": "blur_bg",
+      "preserve_face": true
+    },
+    {
+      "src": "20261220_090534.jpg",
+      "type": "image",
+      "duration": 1.80,
+      "fit": "blur_bg",
+      "preserve_face": true
+    },
+    {
+      "src": "20261220_154535.jpg",
+      "type": "image",
+      "duration": 1.80,
+      "fit": "blur_bg",
+      "ken_burns": "zoom_out",
+      "grade": { "brightness": 0.04, "contrast": 1.08, "saturation": 1.10 },
+      "transition_in": { "type": "whip_left", "duration": 0.26 }
+    },
+    {
+      "src": "20261220_154621.mp4",
+      "in": 1.4,
+      "out": 7.4,
+      "speed": 1.03,
+      "fit": "cover",
+      "stabilize": true,
+      "grade": { "contrast": 1.07, "saturation": 1.12 },
+      "keep_audio": true,
+      "audio_gain": 0.34,
+      "audio_fade": 0.80
+    }
+  ],
+  "overlays": [
+    {
+      "style": "kinetic_hero",
+      "kicker": "PARVATI VALLEY  •  HIMACHAL",
+      "text": "KHEERGANGA",
+      "subtitle": "19 – 20 DECEMBER  •  2,960M",
+      "accent_rgba": [255, 112, 67, 255],
+      "start": 0.05,
+      "duration": 3.05
+    },
+    {
+      "style": "kinetic_chapter",
+      "kicker": "19 DEC  •  TREK BEGINS",
+      "text": "DAY 1",
+      "subtitle": "Afternoon Ascent",
+      "accent_rgba": [255, 112, 67, 255],
+      "start": 3.32,
+      "duration": 2.15
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "12:02  •  PARVATI RIVER",
+      "accent_rgba": [110, 232, 205, 255],
+      "start": 7.65,
+      "duration": 2.75
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "14:05  •  PINE ASCENT",
+      "accent_rgba": [165, 235, 165, 255],
+      "start": 17.42,
+      "duration": 2.05
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "14:16  •  SNOW BRIDGE",
+      "accent_rgba": [140, 224, 255, 255],
+      "start": 22.35,
+      "duration": 2.25
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "15:25  •  BASE CAMP",
+      "accent_rgba": [255, 206, 110, 255],
+      "start": 31.38,
+      "duration": 1.75
+    },
+    {
+      "style": "kinetic_chapter",
+      "kicker": "DAY 1  •  19:06",
+      "text": "NIGHT",
+      "subtitle": "Sub-Zero Camp Life",
+      "accent_rgba": [255, 168, 88, 255],
+      "start": 33.30,
+      "duration": 2.25
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "19:09  •  HOT CHAI",
+      "accent_rgba": [255, 178, 95, 255],
+      "start": 35.80,
+      "duration": 1.45
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "20:34  •  TORCHLIGHT WALK",
+      "accent_rgba": [180, 220, 255, 255],
+      "start": 37.45,
+      "duration": 2.25
+    },
+    {
+      "style": "kinetic_chapter",
+      "kicker": "20 DEC  •  SNOW MORNING",
+      "text": "DAY 2",
+      "subtitle": "Temple & Hot Springs",
+      "accent_rgba": [125, 218, 255, 255],
+      "start": 43.82,
+      "duration": 2.65
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "08:06  •  SHIVA TEMPLE",
+      "accent_rgba": [120, 235, 175, 255],
+      "start": 46.75,
+      "duration": 2.00
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "08:13  •  HOT SPRING",
+      "accent_rgba": [110, 232, 205, 255],
+      "start": 48.98,
+      "duration": 1.95
+    },
+    {
+      "style": "kinetic_pill",
+      "text": "09:05  •  SUMMIT RIDGE",
+      "accent_rgba": [255, 206, 110, 255],
+      "start": 56.35,
+      "duration": 1.45
+    },
+    {
+      "style": "kinetic_chapter",
+      "kicker": "DAY 2  •  15:46",
+      "text": "THE RETURN",
+      "subtitle": "Back to the Valley",
+      "accent_rgba": [96, 232, 198, 255],
+      "start": 57.95,
+      "duration": 2.15
+    },
+    {
+      "style": "kinetic_outro",
+      "text": "UNTIL | NEXT TIME",
+      "subtitle": "KHEERGANGA  •  19–20 DEC  •  2,960M",
+      "accent_rgba": [255, 112, 67, 255],
+      "start": 60.50,
+      "duration": 4.70
+    }
+  ],
+  "sfx": [
+    { "type": "whoosh", "at": 0.05, "volume": 0.25 },
+    { "type": "snap", "at": 24.72, "volume": 0.24 },
+    { "type": "snap", "at": 25.42, "volume": 0.24 },
+    { "type": "whoosh", "at": 33.10, "volume": 0.25 },
+    { "type": "snap", "at": 39.82, "volume": 0.24 },
+    { "type": "snap", "at": 40.62, "volume": 0.24 },
+    { "type": "whoosh", "at": 43.60, "volume": 0.25 }
+  ],
+  "audio_tracks": [
+    {
+      "src": ".cache/music/Inspired.mp3",
+      "in": 0.0,
+      "volume": 0.46,
+      "fade_in": 0.4,
+      "fade_out": 2.2,
+      "loop": false,
+      "duck_on_clip_audio": true
+    }
+  ]
+}
