@@ -1,4 +1,4 @@
-"""Synthesize crisp free cinematic transition SFX (whooshes, whips, risers) locally."""
+"""Synthesize crisp free procedural transition and ambient SFX locally."""
 
 from __future__ import annotations
 
@@ -32,8 +32,7 @@ def _time_varying_bandpass_noise(duration: float, f_curve: np.ndarray, sr: int =
     rng = np.random.default_rng(seed)
     n = int(duration * sr)
     noise = rng.normal(0.0, 1.0, n)
-    # Soften harsh white hiss into warm pink-like air texture
-    b_low = butter(2, 3200.0 / (0.5 * sr), btype="low", output="sos")
+    b_low = butter(2, 3400.0 / (0.5 * sr), btype="low", output="sos")
     noise = sosfilt(b_low, noise)
 
     out = np.zeros(n, dtype=np.float64)
@@ -53,12 +52,12 @@ def _time_varying_bandpass_noise(duration: float, f_curve: np.ndarray, sr: int =
 
 
 def build_all_sfx() -> dict[str, Path]:
-    """Generate standard transition SFX files in .cache/sfx/ and return their paths."""
+    """Generate all procedural SFX files in .cache/sfx/ and return their paths."""
     sfx_dir = CACHE_DIR / "sfx"
     sr = 48000
     results: dict[str, Path] = {}
 
-    # 1. Cinematic whoosh sweep (0.50s)
+    # 1. Airy stereo whoosh sweep (0.50s)
     whoosh_path = sfx_dir / "whoosh_sweep.wav"
     if not whoosh_path.is_file():
         dur = 0.50
@@ -89,17 +88,65 @@ def build_all_sfx() -> dict[str, Path]:
         _save_stereo_wav(whip_path, sig * pan_l, sig * pan_r, sr=sr)
     results["whip"] = whip_path
 
-    # 3. Subtle Polaroid card drop thump (0.18s)
-    snap_path = sfx_dir / "polaroid_snap.wav"
-    if not snap_path.is_file():
-        dur = 0.18
+    # 3. Subtle shutter click / Polaroid drop (0.16s)
+    shutter_path = sfx_dir / "shutter_click.wav"
+    if not shutter_path.is_file():
+        dur = 0.16
         n = int(dur * sr)
         t = np.linspace(0.0, dur, n)
-        thump = 0.55 * np.exp(-32.0 * t) * np.sin(2 * np.pi * (120.0 - 55.0 * (t / dur)) * t)
-        air = 0.20 * np.exp(-45.0 * t) * _time_varying_bandpass_noise(dur, np.full(n, 1600.0), sr=sr, seed=303)
-        sig = thump + air
-        _save_stereo_wav(snap_path, sig, sig, sr=sr)
-    results["snap"] = snap_path
+        rng = np.random.default_rng(303)
+        click_env = np.exp(-160.0 * t) + 0.55 * np.exp(-140.0 * np.maximum(0.0, t - 0.032)) * (t >= 0.032)
+        b_hp = butter(2, 1400.0 / (0.5 * sr), btype="high", output="sos")
+        mech = sosfilt(b_hp, rng.normal(0.0, 1.0, n)) * click_env
+        thump = 0.40 * np.exp(-42.0 * t) * np.sin(2 * np.pi * 110.0 * t)
+        sig = mech * 0.75 + thump
+        _save_stereo_wav(shutter_path, sig, sig * 0.96, sr=sr)
+    results["shutter"] = shutter_path
+    results["snap"] = shutter_path
+
+    # 4. Soft sub-bass impact thump (0.65s) for teaser hook slam
+    impact_path = sfx_dir / "impact_thump.wav"
+    if not impact_path.is_file():
+        dur = 0.65
+        n = int(dur * sr)
+        t = np.linspace(0.0, dur, n)
+        freq_inst = 38.0 + 74.0 * np.exp(-16.0 * t)
+        phase = 2.0 * np.pi * np.cumsum(freq_inst) / sr
+        sub = np.sin(phase) * np.exp(-5.2 * t)
+        punch = 0.45 * _time_varying_bandpass_noise(dur, np.full(n, 480.0), sr=sr, seed=404) * np.exp(-18.0 * t)
+        sig = sub + punch
+        _save_stereo_wav(impact_path, sig, sig, sr=sr)
+    results["impact"] = impact_path
+
+    # 5. Soft procedural campfire crackle (4.5s) for Night Camp
+    fire_path = sfx_dir / "campfire_crackle.wav"
+    if not fire_path.is_file():
+        dur = 4.5
+        n = int(dur * sr)
+        rng = np.random.default_rng(505)
+        # Warm low ember roar
+        b_lp = butter(2, 260.0 / (0.5 * sr), btype="low", output="sos")
+        rumble_l = sosfilt(b_lp, rng.normal(0.0, 0.28, n))
+        rumble_r = sosfilt(b_lp, rng.normal(0.0, 0.28, n))
+        # Crisp random wood pops & crackles
+        b_bp = butter(2, [1600.0 / (0.5 * sr), 6500.0 / (0.5 * sr)], btype="band", output="sos")
+        pop_l = np.zeros(n)
+        pop_r = np.zeros(n)
+        for _ in range(95):
+            pos = int(rng.integers(0, n - 1200))
+            plen = int(rng.integers(180, 900))
+            amp = float(rng.uniform(0.15, 0.85))
+            pan = float(rng.uniform(0.2, 0.8))
+            pt = np.linspace(0.0, 1.0, plen)
+            burst = sosfilt(b_bp, rng.normal(0.0, amp, plen)) * np.exp(-8.5 * pt)
+            pop_l[pos : pos + plen] += burst * (1.0 - pan)
+            pop_r[pos : pos + plen] += burst * pan
+        fade = np.ones(n)
+        fl = int(0.3 * sr)
+        fade[:fl] = np.linspace(0.0, 1.0, fl)
+        fade[-fl:] = np.linspace(1.0, 0.0, fl)
+        _save_stereo_wav(fire_path, (rumble_l + pop_l) * fade, (rumble_r + pop_r) * fade, sr=sr)
+    results["campfire"] = fire_path
 
     return results
 

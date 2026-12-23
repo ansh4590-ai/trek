@@ -8,9 +8,9 @@
   },
   "clips": [
     {
-      "src": "20261219_115725.mp4",
-      "in": 0.0,
-      "out": 4.0,
+      "src": "20261219_124355.mp4",
+      "in": 2.0,
+      "out": 5.5,
       "fit": "cover",
       "speed": 1.0,
       "keep_audio": true,

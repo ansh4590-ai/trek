@@ -10,6 +10,14 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from common import CACHE_DIR, stable_hash
 
+# Safe-area layout ratios for 9:16 Instagram Reels (clears top notch, bottom captions, right icons & bottom-right PiP)
+SAFE_AREA = {
+    "left": 0.065,
+    "right": 0.84,
+    "top": 0.065,
+    "bottom": 0.78,
+}
+
 WIN_FONTS_DIR = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
 
 FONT_CANDIDATES = {

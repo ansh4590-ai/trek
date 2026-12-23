@@ -1,9 +1,8 @@
-"""Declarative two-stage FFmpeg + Pillow timeline compiler and renderer."""
+"""Declarative two-stage lossless-mezzanine FFmpeg + Pillow timeline compiler and renderer."""
 
 from __future__ import annotations
 
 import argparse
-import math
 import time
 from pathlib import Path
 from typing import Any
@@ -28,113 +27,32 @@ from overlays import render_overlay_png
 from sfx import build_all_sfx
 
 PRESETS: dict[str, dict[str, Any]] = {
-    "draft": {"width": 1280, "height": 720, "fps": 30, "crf": 25, "x264_preset": "ultrafast", "audio_bitrate": "128k"},
-    "draft_vertical": {"width": 720, "height": 1280, "fps": 30, "crf": 25, "x264_preset": "ultrafast", "audio_bitrate": "128k"},
-    "landscape_1080p": {"width": 1920, "height": 1080, "fps": 30, "crf": 18, "x264_preset": "medium", "audio_bitrate": "192k"},
-    "vertical_1080p": {"width": 1080, "height": 1920, "fps": 30, "crf": 18, "x264_preset": "medium", "audio_bitrate": "192k"},
-    "landscape_4k": {"width": 3840, "height": 2160, "fps": 30, "crf": 17, "x264_preset": "medium", "audio_bitrate": "256k"},
+    "draft": {"width": 1280, "height": 720, "fps": 30, "crf": 25, "x264_preset": "ultrafast", "audio_bitrate": "128k", "maxrate": "8M", "bufsize": "16M"},
+    "draft_vertical": {"width": 720, "height": 1280, "fps": 30, "crf": 25, "x264_preset": "ultrafast", "audio_bitrate": "128k", "maxrate": "8M", "bufsize": "16M"},
+    "landscape_1080p": {"width": 1920, "height": 1080, "fps": 30, "crf": 18, "x264_preset": "medium", "audio_bitrate": "192k", "maxrate": "20M", "bufsize": "40M"},
+    "vertical_1080p": {"width": 1080, "height": 1920, "fps": 60, "crf": 15, "x264_preset": "medium", "audio_bitrate": "192k", "maxrate": "20M", "bufsize": "40M"},
+    "landscape_4k": {"width": 3840, "height": 2160, "fps": 30, "crf": 17, "x264_preset": "medium", "audio_bitrate": "256k", "maxrate": "35M", "bufsize": "70M"},
 }
 
+QUALITY_PROFILES: dict[str, dict[str, Any]] = {
+    "1080p": {"width": 1080, "height": 1920, "fps": 60, "crf": 15, "x264_preset": "medium", "audio_bitrate": "192k", "maxrate": "20M", "bufsize": "40M", "default_output": "Kheerganga_Reel_1080p_Master.mp4"},
+    "2k": {"width": 1440, "height": 2560, "fps": 60, "crf": 15, "x264_preset": "medium", "audio_bitrate": "224k", "maxrate": "28M", "bufsize": "56M", "default_output": "Kheerganga_Reel_2K_Master.mp4"},
+    "4k": {"width": 2160, "height": 3840, "fps": 60, "crf": 15, "x264_preset": "medium", "audio_bitrate": "256k", "maxrate": "35M", "bufsize": "70M", "default_output": "Kheerganga_Reel_4K_Master.mp4"},
+}
 
-def _atempo_chain(speed: float) -> list[str]:
-    """Build chained atempo filters (FFmpeg restricts each atempo stage to [0.5, 2.0])."""
-    if abs(speed - 1.0) < 1e-4:
-        return []
-    filters: list[str] = []
-    remaining = float(speed)
-    while remaining > 2.0:
-        filters.append("atempo=2.0")
-        remaining /= 2.0
-    while remaining < 0.5:
-        filters.append("atempo=0.5")
-        remaining /= 0.5
-    filters.append(f"atempo={remaining:.5f}")
-    return filters
-
-
-def _build_grade_filters(grade: dict[str, Any] | None) -> list[str]:
-    """Translate declarative color grading properties into FFmpeg filter expressions."""
-    if not grade:
-        return []
-    filters: list[str] = []
-    eq_parts: list[str] = []
-    for key in ("brightness", "contrast", "saturation", "gamma"):
-        if key in grade:
-            eq_parts.append(f"{key}={float(grade[key]):.3f}")
-    if eq_parts:
-        filters.append("eq=" + ":".join(eq_parts))
-
-    warmth = float(grade.get("warmth", 0.0))
-    if abs(warmth) > 1e-4:
-        w = max(-0.5, min(0.5, warmth))
-        filters.append(f"colorbalance=rs={w:.3f}:gs={w * 0.2:.3f}:bs={-w:.3f}")
-
-    if grade.get("vignette"):
-        angle = float(grade["vignette"]) if isinstance(grade["vignette"], (int, float)) else 0.35
-        filters.append(f"vignette=angle={angle:.3f}")
-
-    lut_path = grade.get("lut")
-    if lut_path:
-        resolved_lut = resolve_media_path(str(lut_path)).as_posix().replace(":", r"\:")
-        filters.append(f"lut3d=file='{resolved_lut}'")
-    return filters
-
-
-def _fit_filter(fit_mode: str, width: int, height: int) -> str:
-    """Return FFmpeg video filter chain to fit source frames to target canvas."""
-    if fit_mode == "contain":
-        return (
-            f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
-            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black"
-        )
-    if fit_mode == "blur_bg":
-        return (
-            f"split[fit_bg][fit_fg];"
-            f"[fit_bg]scale={width}:{height}:force_original_aspect_ratio=increase,"
-            f"crop={width}:{height},gblur=sigma=24,eq=brightness=-0.08[fit_bg_blur];"
-            f"[fit_fg]scale={width}:{height}:force_original_aspect_ratio=decrease[fit_fg_s];"
-            f"[fit_bg_blur][fit_fg_s]overlay=(W-w)/2:(H-h)/2"
-        )
-    # Default: "cover"
-    return f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
-
-
-def _prepare_image_canvas(src: Path, fit_mode: str, width: int, height: int, ken_burns: str) -> Path:
-    """Orient and fit a JPEG/PNG image onto an even-sized canvas for jitter-free Ken Burns."""
-    scale_mult = 2 if ken_burns != "none" else 1
-    tw, th = width * scale_mult, height * scale_mult
-    key = stable_hash(
-        {
-            "src": str(src),
-            "mtime": src.stat().st_mtime,
-            "fit": fit_mode,
-            "tw": tw,
-            "th": th,
-        }
-    )
-    out = CACHE_DIR / "segments" / f"imgprep_{key}.png"
-    if out.is_file():
-        return out
-
-    with Image.open(src) as raw:
-        img = ImageOps.exif_transpose(raw).convert("RGB")
-
-    iw, ih = img.size
-    if fit_mode == "contain":
-        fitted = ImageOps.contain(img, (tw, th), Image.Resampling.LANCZOS)
-        canvas = Image.new("RGB", (tw, th), (0, 0, 0))
-        canvas.paste(fitted, ((tw - fitted.width) // 2, (th - fitted.height) // 2))
-    elif fit_mode == "blur_bg":
-        bg = ImageOps.fit(img, (tw, th), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(radius=28 * scale_mult))
-        fg = ImageOps.contain(img, (tw, th), Image.Resampling.LANCZOS)
-        bg.paste(fg, ((tw - fg.width) // 2, (th - fg.height) // 2))
-        canvas = bg
-    else:  # cover
-        canvas = ImageOps.fit(img, (tw, th), Image.Resampling.LANCZOS)
-
-    canvas.save(out, format="PNG")
-    return out
-
+PROTECTED_ASSETS: set[str] = {
+    "20261219_120217.mp4",
+    "20261219_120426.mp4",
+    "20261219_140553.mp4",
+    "20261219_141415.mp4",
+    "20261219_141645.mp4",
+    "20261219_115725.mp4",
+    "20261219_152342.jpg",
+    "20261219_152534.jpg",
+    "20261220_083032.jpg",
+    "20261220_090534.jpg",
+    "comp_person_polaroids.mp4",
+}
 
 SUPPORTED_TRANSITIONS = {
     "cut",
@@ -170,7 +88,7 @@ ASSET_RULES: dict[str, dict[str, Any]] = {
     },
     "composite": {
         "allowed_fits": {"contain", "blur_bg", "cover"},
-        "default_fit": "cover",
+        "default_fit": "contain",
         "allow_stabilize": False,
         "allow_speed_change": False,
         "allow_grade": False,
@@ -193,7 +111,8 @@ ASSET_RULES: dict[str, dict[str, Any]] = {
 
 def resolve_asset_role(clip: dict[str, Any]) -> str:
     """Resolve the explicit asset rule profile ('face', 'composite', or 'scenic') for a clip."""
-    if clip.get("preserve_face", False):
+    src_name = Path(str(clip.get("src", ""))).name
+    if clip.get("preserve_face", False) or src_name in PROTECTED_ASSETS:
         return "face"
     role = str(clip.get("asset_role", "")).strip().lower()
     if role in ASSET_RULES:
@@ -211,11 +130,7 @@ def resolve_clip_policy(clip: dict[str, Any], global_grade: dict[str, Any] | Non
     preserve_face = role == "face"
 
     raw_fit = clip.get("fit")
-    if raw_fit in rules["allowed_fits"]:
-        fit_mode = str(raw_fit)
-    else:
-        fit_mode = rules["default_fit"]
-
+    fit_mode = str(raw_fit) if raw_fit in rules["allowed_fits"] else rules["default_fit"]
     stabilize = bool(clip.get("stabilize", False)) if rules["allow_stabilize"] else False
     speed = float(clip.get("speed", 1.0)) if rules["allow_speed_change"] else 1.0
     ken_burns = str(clip.get("ken_burns", "zoom_in")) if rules["allow_ken_burns"] else "none"
@@ -313,6 +228,105 @@ def validate_timeline(spec: dict[str, Any]) -> list[str]:
     return roles
 
 
+def _atempo_chain(speed: float) -> list[str]:
+    """Build chained atempo filters (FFmpeg restricts each atempo stage to [0.5, 2.0])."""
+    if abs(speed - 1.0) < 1e-4:
+        return []
+    filters: list[str] = []
+    remaining = float(speed)
+    while remaining > 2.0:
+        filters.append("atempo=2.0")
+        remaining /= 2.0
+    while remaining < 0.5:
+        filters.append("atempo=0.5")
+        remaining /= 0.5
+    filters.append(f"atempo={remaining:.5f}")
+    return filters
+
+
+def _build_grade_filters(grade: dict[str, Any] | None) -> list[str]:
+    """Translate declarative color grading properties into FFmpeg filter expressions."""
+    if not grade:
+        return []
+    filters: list[str] = []
+    eq_parts: list[str] = []
+    for key in ("brightness", "contrast", "saturation", "gamma"):
+        if key in grade:
+            eq_parts.append(f"{key}={float(grade[key]):.3f}")
+    if eq_parts:
+        filters.append("eq=" + ":".join(eq_parts))
+
+    warmth = float(grade.get("warmth", 0.0))
+    if abs(warmth) > 1e-4:
+        w = max(-0.5, min(0.5, warmth))
+        filters.append(f"colorbalance=rs={w:.3f}:gs={w * 0.2:.3f}:bs={-w:.3f}")
+
+    if grade.get("vignette"):
+        angle = float(grade["vignette"]) if isinstance(grade["vignette"], (int, float)) else 0.35
+        filters.append(f"vignette=angle={angle:.3f}")
+
+    lut_path = grade.get("lut")
+    if lut_path:
+        resolved_lut = resolve_media_path(str(lut_path)).as_posix().replace(":", r"\:")
+        filters.append(f"lut3d=file='{resolved_lut}'")
+    return filters
+
+
+def _fit_filter(fit_mode: str, width: int, height: int) -> str:
+    """Return FFmpeg video filter chain using high-precision Lanczos scaling."""
+    flags = "flags=lanczos+accurate_rnd"
+    if fit_mode == "contain":
+        return (
+            f"scale={width}:{height}:force_original_aspect_ratio=decrease:{flags},"
+            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black"
+        )
+    if fit_mode == "blur_bg":
+        return (
+            f"split[fit_bg][fit_fg];"
+            f"[fit_bg]scale={width}:{height}:force_original_aspect_ratio=increase:{flags},"
+            f"crop={width}:{height},gblur=sigma=24,eq=brightness=-0.08[fit_bg_blur];"
+            f"[fit_fg]scale={width}:{height}:force_original_aspect_ratio=decrease:{flags}[fit_fg_s];"
+            f"[fit_bg_blur][fit_fg_s]overlay=(W-w)/2:(H-h)/2"
+        )
+    return f"scale={width}:{height}:force_original_aspect_ratio=increase:{flags},crop={width}:{height}"
+
+
+def _prepare_image_canvas(src: Path, fit_mode: str, width: int, height: int, ken_burns: str) -> Path:
+    """Orient and fit a JPEG/PNG image onto an even-sized canvas for jitter-free Ken Burns."""
+    scale_mult = 2 if ken_burns != "none" else 1
+    tw, th = width * scale_mult, height * scale_mult
+    key = stable_hash(
+        {
+            "src": str(src),
+            "mtime": src.stat().st_mtime,
+            "fit": fit_mode,
+            "tw": tw,
+            "th": th,
+        }
+    )
+    out = CACHE_DIR / "segments" / f"imgprep_{key}.png"
+    if out.is_file():
+        return out
+
+    with Image.open(src) as raw:
+        img = ImageOps.exif_transpose(raw).convert("RGB")
+
+    if fit_mode == "contain":
+        fitted = ImageOps.contain(img, (tw, th), Image.Resampling.LANCZOS)
+        canvas = Image.new("RGB", (tw, th), (0, 0, 0))
+        canvas.paste(fitted, ((tw - fitted.width) // 2, (th - fitted.height) // 2))
+    elif fit_mode == "blur_bg":
+        bg = ImageOps.fit(img, (tw, th), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(radius=28 * scale_mult))
+        fg = ImageOps.contain(img, (tw, th), Image.Resampling.LANCZOS)
+        bg.paste(fg, ((tw - fg.width) // 2, (th - fg.height) // 2))
+        canvas = bg
+    else:
+        canvas = ImageOps.fit(img, (tw, th), Image.Resampling.LANCZOS)
+
+    canvas.save(out, format="PNG")
+    return out
+
+
 def _probe_video_info(path: Path) -> tuple[float, bool, str | None]:
     """Return (duration_sec, has_audio, color_transfer) for a video file."""
     info = ffprobe_json(path)
@@ -374,9 +388,8 @@ def render_segment(
     height: int,
     fps: int,
     global_grade: dict[str, Any] | None,
-    segment_encoder: str,
 ) -> tuple[Path, float, bool]:
-    """Render (or reuse cached) normalized Stage-1 segment MP4 and return (path, duration, has_real_audio)."""
+    """Render (or reuse cached) lossless mezzanine Stage-1 segment MKV and return (path, duration, has_real_audio)."""
     src = resolve_media_path(str(clip["src"]))
     clip_type = clip.get("type") or ("image" if src.suffix.lower() in IMAGE_EXTENSIONS else "video")
     policy = resolve_clip_policy(clip, global_grade)
@@ -390,6 +403,7 @@ def render_segment(
         has_real_audio = False
         color_transfer = None
         cache_payload = {
+            "mezzanine": "utvideo_pcm",
             "src": str(src),
             "mtime": src.stat().st_mtime,
             "type": "image",
@@ -415,6 +429,7 @@ def render_segment(
         audio_gain = float(clip.get("audio_gain", 1.0))
         audio_fade = float(clip.get("audio_fade", 0.05))
         cache_payload = {
+            "mezzanine": "utvideo_pcm",
             "src": str(src),
             "mtime": src.stat().st_mtime,
             "type": "video",
@@ -435,7 +450,7 @@ def render_segment(
         }
 
     seg_key = stable_hash(cache_payload)
-    seg_path = CACHE_DIR / "segments" / f"seg_{seg_key}.mp4"
+    seg_path = CACHE_DIR / "segments" / f"seg_{seg_key}.mkv"
     if seg_path.is_file():
         actual_dur, _, _ = _probe_video_info(seg_path)
         return seg_path, actual_dur, has_real_audio
@@ -533,21 +548,53 @@ def render_segment(
             )
         cmd.extend(["-t", f"{seg_dur:.6f}"])
 
-    cmd.extend(["-c:v", segment_encoder])
-    if segment_encoder == "libx264":
-        cmd.extend(["-preset", "veryfast", "-crf", "16"])
-    else:
-        cmd.extend(["-global_quality", "18"] if "qsv" in segment_encoder else ["-cq", "18"])
-    cmd.extend(["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(seg_path)])
+    # Lossless mezzanine video + uncompressed PCM audio so final H.264 compression runs only once.
+    cmd.extend(["-c:v", "utvideo", "-c:a", "pcm_s16le", str(seg_path)])
 
     run_cmd(cmd)
     actual_dur, _, _ = _probe_video_info(seg_path)
     return seg_path, actual_dur, has_real_audio
 
 
+def _ensure_composites_ready(spec: dict[str, Any], quality: str | None, width: int, height: int, fps: int) -> None:
+    """Validate referenced composites exist at target dimensions, building them if needed."""
+    comp_clips = [c for c in (spec.get("clips") or []) if ".cache/composites/" in str(c.get("src", "")).replace("\\", "/")]
+    if not comp_clips:
+        return
+
+    needs_build = False
+    for clip in comp_clips:
+        p = CACHE_DIR.parent / str(clip["src"])
+        if not p.is_file():
+            needs_build = True
+            break
+        info = ffprobe_json(p)
+        vs = next((s for s in info.get("streams") or [] if s.get("codec_type") == "video"), None)
+        if not vs or (int(vs.get("width", 0)), int(vs.get("height", 0))) != (width, height):
+            needs_build = True
+            break
+
+    if needs_build:
+        inferred_q = quality
+        if not inferred_q:
+            for q_name, qp in QUALITY_PROFILES.items():
+                if (qp["width"], qp["height"]) == (width, height):
+                    inferred_q = q_name
+                    break
+        if inferred_q:
+            from build_composites import build_all_composites
+            build_all_composites(quality=inferred_q, fps=fps, force=True)
+        else:
+            raise RuntimeError(
+                f"Composite files missing or wrong size for {width}x{height}; run build_composites.py first."
+            )
+
+
 def render_timeline(
     timeline_path: Path,
     preset_name: str | None = None,
+    quality: str | None = None,
+    preview: bool = False,
     output_override: Path | None = None,
     prefer_hw: bool = True,
 ) -> dict[str, Any]:
@@ -557,27 +604,38 @@ def render_timeline(
     spec = load_json(timeline_path)
     validate_timeline(spec)
 
-    chosen_preset = preset_name or spec.get("preset", "landscape_1080p")
-    preset = PRESETS.get(chosen_preset, PRESETS["landscape_1080p"])
-    width = int(spec.get("width", preset["width"]))
-    height = int(spec.get("height", preset["height"]))
-    fps = int(spec.get("fps", preset["fps"]))
+    if quality:
+        profile = dict(QUALITY_PROFILES[quality])
+        chosen_label = f"{quality}{'_preview' if preview else ''}"
+        if preview:
+            profile["crf"] = 18
+            profile["x264_preset"] = "fast"
+            default_out = "Kheerganga_Reel_Preview_1080p.mp4" if quality == "1080p" else f"Kheerganga_Reel_Preview_{quality.upper()}.mp4"
+        else:
+            default_out = profile["default_output"]
+        width = int(profile["width"])
+        height = int(profile["height"])
+        fps = int(profile["fps"])
+    else:
+        chosen_label = preset_name or spec.get("preset", "landscape_1080p")
+        profile = dict(PRESETS.get(chosen_label, PRESETS["landscape_1080p"]))
+        width = int(spec.get("width", profile["width"]))
+        height = int(spec.get("height", profile["height"]))
+        fps = int(spec.get("fps", profile["fps"]))
+        default_out = spec.get("output", f"{timeline_path.stem}_{chosen_label}.mp4")
 
-    # Ensure even dimensions
     width += width % 2
     height += height % 2
 
-    out_name = spec.get("output", f"{timeline_path.stem}_{chosen_preset}.mp4")
-    out_path = output_override or (EXPORT_DIR / out_name)
+    out_path = output_override or (EXPORT_DIR / default_out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    _ensure_composites_ready(spec, quality=quality, width=width, height=height, fps=fps)
 
     encoder = detect_best_h264_encoder(prefer_hw=prefer_hw)
     global_grade = spec.get("global_grade")
 
     clips = spec.get("clips") or []
-    if not clips:
-        raise ValueError("Timeline has no clips.")
-
     rendered_segments: list[tuple[Path, float, dict[str, Any], bool]] = []
     any_clip_audio = False
     for clip in clips:
@@ -587,7 +645,6 @@ def render_timeline(
             height=height,
             fps=fps,
             global_grade=global_grade,
-            segment_encoder="libx264",
         )
         any_clip_audio = any_clip_audio or has_real_audio
         rendered_segments.append((seg_path, seg_dur, clip, has_real_audio))
@@ -606,7 +663,6 @@ def render_timeline(
         filter_lines.append("[0:a]anull[a_seq]")
         total_dur = rendered_segments[0][1]
     else:
-        # Group consecutive hard-cut clips into concat blocks, then bridge blocks with xfade/acrossfade.
         groups: list[tuple[list[int], dict[str, Any]]] = []
         cur_group: list[int] = [0]
         cur_tr: dict[str, Any] = {}
@@ -640,7 +696,6 @@ def render_timeline(
             filter_lines.append(f"{block_labels[0][0]}null[v_seq]")
             filter_lines.append(f"{block_labels[0][1]}anull[a_seq]")
             total_dur = block_labels[0][2]
-            whip_windows: list[tuple[float, float, str]] = []
         else:
             whip_map = {
                 "whip_left": ("slideleft", "h"),
@@ -649,7 +704,6 @@ def render_timeline(
                 "whip_down": ("slidedown", "v"),
                 "zoom_blur": ("zoomin", "both"),
             }
-            whip_windows = []
             cur_v, cur_a, cur_dur, _ = block_labels[0]
             for b_idx in range(1, len(block_labels)):
                 b_v, b_a, b_dur, tr = block_labels[b_idx]
@@ -675,15 +729,16 @@ def render_timeline(
 
             if whip_windows:
                 blur_steps = []
+                scale_blur = max(18, int(36 * (min(width, height) / 1080.0)))
                 for w_st, w_en, axis in whip_windows:
-                    sx = 38 if axis in ("h", "both") else 2
-                    sy = 38 if axis in ("v", "both") else 2
+                    sx = scale_blur if axis in ("h", "both") else 2
+                    sy = scale_blur if axis in ("v", "both") else 2
                     blur_steps.append(f"avgblur=sizeX={sx}:sizeY={sy}:enable='between(t,{w_st:.4f},{w_en:.4f})'")
                 filter_lines.append(f"[v_seq_raw]{','.join(blur_steps)}[v_seq]")
             else:
                 filter_lines.append("[v_seq_raw]null[v_seq]")
 
-    # Overlays (static RGBA PNG or 30fps kinetic RGBA MOV)
+    # Overlays (static RGBA PNG or 60fps kinetic RGBA MOV with bounding-box offsets)
     overlays = spec.get("overlays") or []
     next_input_idx = n_segs
     cur_v_label = "[v_seq]"
@@ -698,12 +753,13 @@ def render_timeline(
         ov_lbl = f"[ov_{idx}]"
         out_v = f"[v_ov{idx}]"
         if ov_style in KINETIC_RENDERERS:
-            ov_mov = render_kinetic_overlay_mov(
+            ov_mov, ox, oy = render_kinetic_overlay_mov(
                 {**ov, "duration": ov_end - ov_start}, width=width, height=height, fps=fps
             )
             cmd.extend(["-i", str(ov_mov)])
             filter_lines.append(f"[{next_input_idx}:v]format=rgba,settb=AVTB,setpts=PTS+{ov_start:.4f}/TB{ov_lbl}")
         else:
+            ox, oy = 0, 0
             ov_png = render_overlay_png(ov, width, height)
             fade = min(float(ov.get("fade", 0.35)), (ov_end - ov_start) * 0.4)
             cmd.extend(["-loop", "1", "-t", f"{ov_end - ov_start:.4f}", "-i", str(ov_png)])
@@ -715,18 +771,18 @@ def render_timeline(
             filter_lines.append(f"[{next_input_idx}:v]{','.join(ov_filters)}{ov_lbl}")
 
         filter_lines.append(
-            f"{cur_v_label}{ov_lbl}overlay=0:0:enable='between(t,{ov_start:.4f},{ov_end:.4f})':eof_action=pass{out_v}"
+            f"{cur_v_label}{ov_lbl}overlay={ox}:{oy}:enable='between(t,{ov_start:.4f},{ov_end:.4f})':eof_action=pass{out_v}"
         )
         cur_v_label = out_v
         next_input_idx += 1
 
     filter_lines.append(f"{cur_v_label}format=yuv420p[v_final]")
 
-    # Audio mixing (background music + timed transition SFX + optional sidechain ducking + loudnorm)
+    # Audio mixing (background music + explicit duck windows + timed SFX + sidechain ducking + loudnorm)
     audio_tracks = spec.get("audio_tracks") or []
     sfx_events = list(spec.get("sfx") or [])
     if n_segs > 1:
-        for w_st, w_en, _ in whip_windows:
+        for w_st, _w_en, _ in whip_windows:
             sfx_events.append({"type": "whip", "at": max(0.0, w_st - 0.05), "volume": 0.24})
 
     sfx_labels: list[str] = []
@@ -737,12 +793,20 @@ def render_timeline(
             sfx_path = sfx_bank.get(sfx_type) or resolve_media_path(str(ev.get("src", "")))
             at_ms = max(0, int(round(float(ev.get("at", 0.0)) * 1000)))
             vol = float(ev.get("volume", 0.45))
-            cmd.extend(["-i", str(sfx_path)])
+            s_dur = ev.get("duration")
+            if ev.get("loop") and s_dur:
+                cmd.extend(["-stream_loop", "-1", "-t", f"{float(s_dur):.3f}", "-i", str(sfx_path)])
+            else:
+                cmd.extend(["-i", str(sfx_path)])
             s_lbl = f"[sfx_{s_idx}]"
-            filter_lines.append(
-                f"[{next_input_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                f"volume={vol:.3f},adelay={at_ms}|{at_ms}{s_lbl}"
-            )
+            s_steps = ["aresample=48000", "aformat=channel_layouts=stereo", f"volume={vol:.3f}"]
+            if s_dur:
+                d_val = float(s_dur)
+                s_steps.append(f"atrim=0:{d_val:.3f}")
+                s_steps.append(f"afade=t=in:st=0:d={min(0.4, d_val * 0.2):.3f}")
+                s_steps.append(f"afade=t=out:st={max(0.0, d_val - 0.5):.3f}:d={min(0.5, d_val * 0.25):.3f}")
+            s_steps.append(f"adelay={at_ms}|{at_ms}")
+            filter_lines.append(f"[{next_input_idx}:a]{','.join(s_steps)}{s_lbl}")
             sfx_labels.append(s_lbl)
             next_input_idx += 1
 
@@ -775,6 +839,11 @@ def render_timeline(
                 "aformat=channel_layouts=stereo",
                 f"volume={m_vol:.3f}",
             ]
+            for dw in track.get("duck_windows") or []:
+                d_st = float(dw["start"])
+                d_en = float(dw["end"])
+                d_gain = float(dw.get("gain", 0.35))
+                m_steps.append(f"volume={d_gain:.3f}:enable='between(t,{d_st:.3f},{d_en:.3f})'")
             if m_fade_in > 0:
                 m_steps.append(f"afade=t=in:st=0:d={min(m_fade_in, total_dur * 0.4):.3f}")
             if m_fade_out > 0 and total_dur > m_fade_out:
@@ -818,7 +887,7 @@ def render_timeline(
                 "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a_final]"
             )
 
-    filter_script_path = CACHE_DIR / f"filter_{timeline_path.stem}_{chosen_preset}.txt"
+    filter_script_path = CACHE_DIR / f"filter_{timeline_path.stem}_{chosen_label}.txt"
     filter_script_path.write_text(";\n".join(filter_lines), encoding="utf-8")
 
     cmd.extend(
@@ -834,18 +903,41 @@ def render_timeline(
         ]
     )
     if encoder == "libx264":
-        cmd.extend(["-preset", str(preset["x264_preset"]), "-crf", str(preset["crf"])])
+        cmd.extend(
+            [
+                "-profile:v",
+                "high",
+                "-preset",
+                str(profile["x264_preset"]),
+                "-crf",
+                str(profile["crf"]),
+                "-maxrate",
+                str(profile.get("maxrate", "20M")),
+                "-bufsize",
+                str(profile.get("bufsize", "40M")),
+            ]
+        )
     elif "qsv" in encoder:
-        cmd.extend(["-global_quality", str(preset["crf"])])
+        cmd.extend(["-global_quality", str(profile["crf"])])
     else:
-        cmd.extend(["-cq", str(preset["crf"])])
+        cmd.extend(["-cq", str(profile["crf"])])
 
     cmd.extend(
         [
+            "-pix_fmt",
+            "yuv420p",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+            "-colorspace",
+            "bt709",
+            "-color_range",
+            "tv",
             "-c:a",
             "aac",
             "-b:a",
-            str(preset["audio_bitrate"]),
+            str(profile["audio_bitrate"]),
             "-movflags",
             "+faststart",
             str(out_path),
@@ -862,7 +954,7 @@ def render_timeline(
 
     return {
         "output": str(out_path),
-        "preset": chosen_preset,
+        "profile": chosen_label,
         "encoder": encoder,
         "width": int(out_v.get("width", 0)),
         "height": int(out_v.get("height", 0)),
@@ -876,9 +968,11 @@ def render_timeline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compile and render a JSON timeline to export/.")
     parser.add_argument("timeline", type=Path, help="Path to timeline JSON file.")
-    parser.add_argument("--preset", choices=sorted(PRESETS), default=None, help="Override render preset.")
+    parser.add_argument("--preset", choices=sorted(PRESETS), default=None, help="Legacy preset override.")
+    parser.add_argument("--quality", choices=sorted(QUALITY_PROFILES), default=None, help="Target vertical master quality.")
+    parser.add_argument("--preview", action="store_true", help="Render faster preview CRF 18 pass.")
     parser.add_argument("--output", type=Path, default=None, help="Override output file path.")
-    parser.add_argument("--cpu-only", action="store_true", help="Force libx264 software encoding.")
+    parser.add_argument("--cpu-only", action="store_true", help="Force libx264 High-profile software encoding.")
     parser.add_argument("--validate-only", action="store_true", help="Validate timeline rules without rendering.")
     args = parser.parse_args()
 
@@ -891,6 +985,8 @@ def main() -> None:
     result = render_timeline(
         timeline_path=args.timeline,
         preset_name=args.preset,
+        quality=args.quality,
+        preview=args.preview,
         output_override=args.output,
         prefer_hw=not args.cpu_only,
     )

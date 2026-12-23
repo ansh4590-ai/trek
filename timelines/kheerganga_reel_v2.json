@@ -102,10 +102,10 @@
       "audio_fade": 0.10
     },
     {
-      "src": ".cache/composites/comp_gorge_polaroids.mp4",
+      "src": ".cache/composites/comp_waterfall_diptych.mp4",
       "asset_role": "composite",
       "in": 0.0,
-      "out": 3.24,
+      "out": 3.20,
       "fit": "contain",
       "keep_audio": false
     },
@@ -173,7 +173,7 @@
       "audio_fade": 0.25
     },
     {
-      "src": ".cache/composites/comp_night_polaroids.mp4",
+      "src": ".cache/composites/comp_night_camp.mp4",
       "asset_role": "composite",
       "in": 0.0,
       "out": 4.20,

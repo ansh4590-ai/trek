@@ -25,7 +25,15 @@ from common import (
     test_h264_encoder,
 )
 from probe_media import build_catalog
-from render_engine import _hdr_tonemap_filters, render_timeline, resolve_clip_policy, validate_timeline
+from render_engine import (
+    PROTECTED_ASSETS,
+    QUALITY_PROFILES,
+    _hdr_tonemap_filters,
+    render_timeline,
+    resolve_clip_policy,
+    validate_timeline,
+)
+from sfx import build_all_sfx
 
 
 def _make_test_wav(path: Path, duration: float = 4.0, sr: int = 22050, bpm: float = 120.0) -> None:
@@ -77,6 +85,20 @@ def run_rule_and_hdr_checks() -> None:
 
     p_blur = resolve_clip_policy({"src": "face.jpg", "preserve_face": True, "fit": "blur_bg"})
     assert p_blur["fit"] == "blur_bg"
+
+    # 1b. Central PROTECTED_ASSETS enforcement even when preserve_face is omitted
+    assert "20261219_120217.mp4" in PROTECTED_ASSETS
+    assert "20261219_152534.jpg" in PROTECTED_ASSETS
+    assert "comp_person_polaroids.mp4" in PROTECTED_ASSETS
+    p_auto = resolve_clip_policy({"src": "20261219_120217.mp4", "fit": "cover", "stabilize": True, "speed": 1.8}, global_grade={"contrast": 1.2})
+    assert p_auto["preserve_face"] is True and p_auto["fit"] == "contain" and p_auto["stabilize"] is False and p_auto["speed"] == 1.0 and p_auto["grade"] == {}
+
+    assert set(QUALITY_PROFILES.keys()) == {"1080p", "2k", "4k"}
+    for q in QUALITY_PROFILES.values():
+        assert q["fps"] == 60
+
+    sfx_bank = build_all_sfx()
+    assert {"whoosh", "whip", "shutter", "impact", "campfire"}.issubset(sfx_bank.keys())
 
     # 2. HDR conversion retention (HLG & PQ -> zscale linear + gbrpf32le + Hable + bt709)
     for transfer in ("arib-std-b67", "smpte2084"):
