@@ -4,15 +4,16 @@
   "clips": [
     {
       "src": "20261219_115725.mp4",
+      "asset_role": "face",
       "in": 0.0,
       "out": 2.23,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": false
     },
     {
       "src": "20261219_120139.mp4",
+      "asset_role": "scenic",
       "in": 6.8,
       "out": 10.0,
       "speed": 1.48,
@@ -23,19 +24,19 @@
     },
     {
       "src": "20261219_120217.mp4",
+      "asset_role": "face",
       "in": 4.0,
       "out": 7.25,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": false
     },
     {
       "src": "20261219_120426.mp4",
+      "asset_role": "face",
       "in": 0.8,
       "out": 4.03,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": false
     },
@@ -68,28 +69,28 @@
     },
     {
       "src": "20261219_140553.mp4",
+      "asset_role": "face",
       "in": 0.8,
       "out": 2.96,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": false
     },
     {
       "src": "20261219_141415.mp4",
+      "asset_role": "face",
       "in": 10.2,
       "out": 12.9,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": false
     },
     {
       "src": "20261219_141645.mp4",
+      "asset_role": "face",
       "in": 0.0,
       "out": 2.71,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": true,
       "audio_gain": 0.50,
@@ -97,11 +98,10 @@
     },
     {
       "src": ".cache/composites/comp_waterfall_diptych.mp4",
+      "asset_role": "composite",
       "in": 0.0,
       "out": 2.70,
-      "speed": 1.0,
-      "fit": "cover",
-      "preserve_face": true,
+      "fit": "contain",
       "keep_audio": false
     },
     {
@@ -132,13 +132,13 @@
     },
     {
       "src": "20261219_190640.mp4",
+      "asset_role": "scenic",
       "in": 2.4,
       "out": 5.5,
       "speed": 1.14,
       "fit": "cover",
       "grade": { "brightness": 0.04, "contrast": 1.06 },
-      "keep_audio": false,
-      "transition_in": { "type": "fadeblack", "duration": 0.36 }
+      "keep_audio": false
     },
     {
       "src": "20261219_190913.mp4",
@@ -162,11 +162,10 @@
     },
     {
       "src": ".cache/composites/comp_night_camp.mp4",
+      "asset_role": "composite",
       "in": 0.0,
       "out": 4.32,
-      "speed": 1.0,
-      "fit": "cover",
-      "preserve_face": true,
+      "fit": "contain",
       "keep_audio": false
     },
     {

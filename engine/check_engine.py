@@ -1,4 +1,4 @@
-"""Self-test and end-to-end synthetic smoke test for the free video engine."""
+"""Self-test, face-protection/validation rule checks, and end-to-end synthetic smoke test."""
 
 from __future__ import annotations
 
@@ -13,17 +13,19 @@ from PIL import Image, ImageDraw
 from analyze_style import analyze_directory
 from common import (
     CACHE_DIR,
+    TIMELINES_DIR,
     detect_best_h264_encoder,
     ensure_dirs,
     find_ffmpeg,
     find_ffprobe,
     list_ffmpeg_filters,
+    load_json,
     run_cmd,
     save_json,
     test_h264_encoder,
 )
 from probe_media import build_catalog
-from render_engine import render_timeline
+from render_engine import _hdr_tonemap_filters, render_timeline, resolve_clip_policy, validate_timeline
 
 
 def _make_test_wav(path: Path, duration: float = 4.0, sr: int = 22050, bpm: float = 120.0) -> None:
@@ -46,9 +48,82 @@ def _make_test_wav(path: Path, duration: float = 4.0, sr: int = 22050, bpm: floa
         wf.writeframes(pcm.tobytes())
 
 
+def _expect_validation_error(spec: dict, label: str) -> None:
+    """Assert that validate_timeline raises ValueError for conflicting visual rules."""
+    try:
+        validate_timeline(spec)
+    except ValueError:
+        return
+    raise AssertionError(f"Expected validate_timeline to reject conflicting case: {label}")
+
+
+def run_rule_and_hdr_checks() -> None:
+    """Verify face-protection policy, HDR tone mapping retention, and timeline validation."""
+    print("=== Checking Face Protection, HDR Retention & Timeline Rules ===")
+
+    # 1. Face policy clamping (defense-in-depth inside resolve_clip_policy)
+    p_default = resolve_clip_policy({"src": "face.mp4", "preserve_face": True}, global_grade={"contrast": 1.2})
+    assert p_default["fit"] == "contain", f"Expected default fit='contain', got {p_default['fit']}"
+    assert p_default["stabilize"] is False
+    assert p_default["speed"] == 1.0
+    assert p_default["grade"] == {}
+    assert p_default["ken_burns"] == "none"
+
+    p_clamped = resolve_clip_policy(
+        {"src": "face.mp4", "preserve_face": True, "fit": "cover", "stabilize": True, "speed": 2.0, "grade": {"saturation": 1.5}},
+        global_grade={"contrast": 1.2},
+    )
+    assert p_clamped["fit"] == "contain" and not p_clamped["stabilize"] and p_clamped["speed"] == 1.0 and p_clamped["grade"] == {}
+
+    p_blur = resolve_clip_policy({"src": "face.jpg", "preserve_face": True, "fit": "blur_bg"})
+    assert p_blur["fit"] == "blur_bg"
+
+    # 2. HDR conversion retention (HLG & PQ -> zscale linear + gbrpf32le + Hable + bt709)
+    for transfer in ("arib-std-b67", "smpte2084"):
+        filters = _hdr_tonemap_filters(transfer)
+        joined = ",".join(filters)
+        assert "zscale=t=linear" in joined and "gbrpf32le" in joined and "tonemap=tonemap=hable" in joined and "bt709" in joined
+    assert _hdr_tonemap_filters("bt709") == []
+
+    # 3. Validation rejects conflicting transition / fit / speed / stabilize / grade on face clips
+    _expect_validation_error(
+        {"clips": [{"src": "a.mp4"}, {"src": "f.mp4", "preserve_face": True, "transition_in": {"type": "whip_left", "duration": 0.25}}]},
+        "whip_left into preserve_face clip",
+    )
+    _expect_validation_error(
+        {"clips": [{"src": "f.mp4", "preserve_face": True}, {"src": "b.mp4", "transition_in": {"type": "whip_up", "duration": 0.25}}]},
+        "whip_up blurring tail of preserve_face clip",
+    )
+    _expect_validation_error(
+        {"clips": [{"src": "f.mp4", "preserve_face": True, "fit": "cover"}]},
+        "cover fit on preserve_face clip",
+    )
+    _expect_validation_error(
+        {"clips": [{"src": "f.mp4", "preserve_face": True, "stabilize": True}]},
+        "stabilize on preserve_face clip",
+    )
+    _expect_validation_error(
+        {"clips": [{"src": "f.mp4", "preserve_face": True, "speed": 1.5}]},
+        "speed != 1.0 on preserve_face clip",
+    )
+    _expect_validation_error(
+        {"clips": [{"src": "f.mp4", "preserve_face": True, "grade": {"contrast": 1.1}}]},
+        "grade on preserve_face clip",
+    )
+
+    # 4. All project timelines validate cleanly
+    for name in ("example.timeline.json", "kheerganga_reel.json", "kheerganga_reel_v2.json"):
+        tl_path = TIMELINES_DIR / name
+        if tl_path.is_file():
+            roles = validate_timeline(load_json(tl_path))
+            print(f"Validated {name} ({len(roles)} clips OK)")
+
+
 def main() -> None:
     ensure_dirs()
-    print("=== Checking FFmpeg & Codecs ===")
+    run_rule_and_hdr_checks()
+
+    print("\n=== Checking FFmpeg & Codecs ===")
     ffmpeg = find_ffmpeg()
     ffprobe = find_ffprobe()
     print(f"ffmpeg : {ffmpeg}")
@@ -59,7 +134,10 @@ def main() -> None:
     print(f"Selected best encoder: {detect_best_h264_encoder(prefer_hw=True)}")
 
     available_filters = list_ffmpeg_filters()
-    required_filters = {"xfade", "acrossfade", "vidstabdetect", "vidstabtransform", "lut3d", "loudnorm", "sidechaincompress", "zoompan"}
+    required_filters = {
+        "xfade", "acrossfade", "vidstabdetect", "vidstabtransform",
+        "lut3d", "loudnorm", "sidechaincompress", "zoompan", "zscale", "tonemap", "avgblur",
+    }
     missing = sorted(required_filters - available_filters)
     if missing:
         raise RuntimeError(f"Missing required FFmpeg filters: {missing}")
@@ -77,7 +155,6 @@ def main() -> None:
     timeline_json = smoke_dir / "smoke_timeline.json"
     out_mp4 = smoke_dir / "smoke_output.mp4"
 
-    # Generate 2 short synthetic clips (with sine audio on clip2 for ducking test)
     run_cmd([
         ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
         "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=30:duration=2.0",
@@ -127,12 +204,12 @@ def main() -> None:
                 },
                 {
                     "src": str(clip2),
+                    "fit": "blur_bg",
+                    "preserve_face": True,
                     "in": 0.0,
                     "out": 1.5,
-                    "fit": "blur_bg",
                     "keep_audio": True,
                     "audio_gain": 0.6,
-                    "transition_in": {"type": "wipeleft", "duration": 0.3},
                 },
             ],
             "overlays": [
@@ -151,7 +228,6 @@ def main() -> None:
     assert result["has_audio"] and result["duration_sec"] > 3.0
 
     shutil.rmtree(smoke_dir, ignore_errors=True)
-    # Clean smoke thumbnails/segments from cache if any
     for pattern in ("clip1_sheet.jpg", "clip2_sheet.jpg", "photo_sheet.jpg"):
         (CACHE_DIR / "thumbnails" / pattern).unlink(missing_ok=True)
     print("=== ALL ENGINE CHECKS PASSED ===")

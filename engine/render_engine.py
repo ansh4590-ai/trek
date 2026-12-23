@@ -136,6 +136,183 @@ def _prepare_image_canvas(src: Path, fit_mode: str, width: int, height: int, ken
     return out
 
 
+SUPPORTED_TRANSITIONS = {
+    "cut",
+    "fade",
+    "fadeblack",
+    "dissolve",
+    "smoothleft",
+    "smoothright",
+    "slideleft",
+    "slideright",
+    "slideup",
+    "slidedown",
+    "wipeleft",
+    "wiperight",
+    "zoomin",
+    "whip_left",
+    "whip_right",
+    "whip_up",
+    "whip_down",
+    "zoom_blur",
+}
+
+ASSET_RULES: dict[str, dict[str, Any]] = {
+    "face": {
+        "allowed_fits": {"contain", "blur_bg"},
+        "default_fit": "contain",
+        "allow_stabilize": False,
+        "allow_speed_change": False,
+        "allow_grade": False,
+        "allow_ken_burns": False,
+        "allowed_transitions_in": {"cut"},
+        "allowed_transitions_out": {"cut"},
+    },
+    "composite": {
+        "allowed_fits": {"contain", "blur_bg", "cover"},
+        "default_fit": "cover",
+        "allow_stabilize": False,
+        "allow_speed_change": False,
+        "allow_grade": False,
+        "allow_ken_burns": False,
+        "allowed_transitions_in": SUPPORTED_TRANSITIONS,
+        "allowed_transitions_out": SUPPORTED_TRANSITIONS,
+    },
+    "scenic": {
+        "allowed_fits": {"cover", "contain", "blur_bg"},
+        "default_fit": "cover",
+        "allow_stabilize": True,
+        "allow_speed_change": True,
+        "allow_grade": True,
+        "allow_ken_burns": True,
+        "allowed_transitions_in": SUPPORTED_TRANSITIONS,
+        "allowed_transitions_out": SUPPORTED_TRANSITIONS,
+    },
+}
+
+
+def resolve_asset_role(clip: dict[str, Any]) -> str:
+    """Resolve the explicit asset rule profile ('face', 'composite', or 'scenic') for a clip."""
+    if clip.get("preserve_face", False):
+        return "face"
+    role = str(clip.get("asset_role", "")).strip().lower()
+    if role in ASSET_RULES:
+        return role
+    src_str = str(clip.get("src", "")).replace("\\", "/")
+    if "/composites/" in src_str or src_str.startswith(".cache/composites/"):
+        return "composite"
+    return "scenic"
+
+
+def resolve_clip_policy(clip: dict[str, Any], global_grade: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Compute effective clip parameters enforcing face protection and asset-specific limits."""
+    role = resolve_asset_role(clip)
+    rules = ASSET_RULES[role]
+    preserve_face = role == "face"
+
+    raw_fit = clip.get("fit")
+    if raw_fit in rules["allowed_fits"]:
+        fit_mode = str(raw_fit)
+    else:
+        fit_mode = rules["default_fit"]
+
+    stabilize = bool(clip.get("stabilize", False)) if rules["allow_stabilize"] else False
+    speed = float(clip.get("speed", 1.0)) if rules["allow_speed_change"] else 1.0
+    ken_burns = str(clip.get("ken_burns", "zoom_in")) if rules["allow_ken_burns"] else "none"
+    merged_grade = {**(global_grade or {}), **(clip.get("grade") or {})} if rules["allow_grade"] else {}
+
+    return {
+        "role": role,
+        "preserve_face": preserve_face,
+        "fit": fit_mode,
+        "stabilize": stabilize,
+        "speed": speed,
+        "ken_burns": ken_burns,
+        "grade": merged_grade,
+    }
+
+
+def validate_timeline(spec: dict[str, Any]) -> list[str]:
+    """Validate clip parameters, asset-specific rules, and transitions; raise ValueError on conflicts."""
+    clips = spec.get("clips") or []
+    if not clips:
+        raise ValueError("Timeline has no clips.")
+
+    errors: list[str] = []
+    roles: list[str] = []
+
+    for idx, clip in enumerate(clips):
+        src = str(clip.get("src", "")).strip()
+        if not src:
+            errors.append(f"Clip {idx}: missing 'src'.")
+            roles.append("scenic")
+            continue
+
+        role = resolve_asset_role(clip)
+        roles.append(role)
+        rules = ASSET_RULES[role]
+
+        if "fit" in clip and clip["fit"] not in rules["allowed_fits"]:
+            errors.append(
+                f"Clip {idx} ({src}, role={role}): fit='{clip['fit']}' is not allowed; "
+                f"expected one of {sorted(rules['allowed_fits'])}."
+            )
+
+        if clip.get("stabilize") and not rules["allow_stabilize"]:
+            errors.append(f"Clip {idx} ({src}, role={role}): stabilize=true is forbidden for '{role}' assets.")
+
+        speed = float(clip.get("speed", 1.0))
+        if speed <= 0:
+            errors.append(f"Clip {idx} ({src}): speed must be > 0 (got {speed}).")
+        elif not rules["allow_speed_change"] and abs(speed - 1.0) > 1e-4:
+            errors.append(
+                f"Clip {idx} ({src}, role={role}): speed={speed} is forbidden for '{role}' assets (must be 1.0)."
+            )
+        elif speed < 0.25 or speed > 8.0:
+            errors.append(f"Clip {idx} ({src}): speed={speed} outside safe range [0.25, 8.0].")
+
+        if clip.get("grade") and not rules["allow_grade"]:
+            errors.append(f"Clip {idx} ({src}, role={role}): custom 'grade' is forbidden for '{role}' assets.")
+
+        if "ken_burns" in clip and clip["ken_burns"] != "none" and not rules["allow_ken_burns"]:
+            errors.append(
+                f"Clip {idx} ({src}, role={role}): ken_burns='{clip['ken_burns']}' is forbidden for '{role}' assets."
+            )
+
+        if "in" in clip and "out" in clip and float(clip["out"]) <= float(clip["in"]):
+            errors.append(f"Clip {idx} ({src}): out ({clip['out']}) must be greater than in ({clip['in']}).")
+
+        tr = clip.get("transition_in") or {}
+        tr_type = str(tr.get("type", "cut"))
+        tr_dur = float(tr.get("duration", 0.35 if tr_type != "cut" else 0.0))
+        if tr_type not in SUPPORTED_TRANSITIONS:
+            errors.append(f"Clip {idx} ({src}): unsupported transition_in '{tr_type}'.")
+        if tr_type != "cut":
+            if idx == 0:
+                errors.append(f"Clip 0 ({src}): first clip cannot have transition_in '{tr_type}'.")
+            if tr_dur <= 0:
+                errors.append(f"Clip {idx} ({src}): transition_in '{tr_type}' duration must be > 0.")
+            if tr_type not in rules["allowed_transitions_in"]:
+                errors.append(
+                    f"Clip {idx} ({src}, role={role}): transition_in '{tr_type}' conflicts with '{role}' protection "
+                    f"(allowed: {sorted(rules['allowed_transitions_in'])})."
+                )
+            if idx > 0:
+                prev_role = roles[idx - 1]
+                prev_rules = ASSET_RULES[prev_role]
+                if tr_type not in prev_rules["allowed_transitions_out"]:
+                    prev_src = clips[idx - 1].get("src", "")
+                    errors.append(
+                        f"Clip {idx} ({src}): transition_in '{tr_type}' blurs/overlaps protected "
+                        f"preceding clip {idx - 1} ({prev_src}, role={prev_role}; "
+                        f"allowed out: {sorted(prev_rules['allowed_transitions_out'])})."
+                    )
+
+    if errors:
+        raise ValueError("Timeline validation failed:\n  - " + "\n  - ".join(errors))
+    return roles
+
+
 def _probe_video_info(path: Path) -> tuple[float, bool, str | None]:
     """Return (duration_sec, has_audio, color_transfer) for a video file."""
     info = ffprobe_json(path)
@@ -202,13 +379,14 @@ def render_segment(
     """Render (or reuse cached) normalized Stage-1 segment MP4 and return (path, duration, has_real_audio)."""
     src = resolve_media_path(str(clip["src"]))
     clip_type = clip.get("type") or ("image" if src.suffix.lower() in IMAGE_EXTENSIONS else "video")
-    fit_mode = clip.get("fit", "cover")
-    preserve_face = bool(clip.get("preserve_face", False))
-    merged_grade = {} if preserve_face else {**(global_grade or {}), **(clip.get("grade") or {})}
+    policy = resolve_clip_policy(clip, global_grade)
+    fit_mode = policy["fit"]
+    preserve_face = policy["preserve_face"]
+    merged_grade = policy["grade"]
 
     if clip_type == "image":
         seg_dur = float(clip.get("duration", 3.0))
-        ken_burns = "none" if preserve_face else clip.get("ken_burns", "zoom_in")
+        ken_burns = policy["ken_burns"]
         has_real_audio = False
         color_transfer = None
         cache_payload = {
@@ -229,11 +407,11 @@ def render_segment(
         t_in = float(clip.get("in", clip.get("start", 0.0)))
         t_out = float(clip.get("out", clip.get("end", src_dur)))
         raw_dur = max(0.05, min(src_dur - t_in, t_out - t_in))
-        speed = 1.0 if preserve_face else float(clip.get("speed", 1.0))
+        speed = policy["speed"]
         seg_dur = round(raw_dur / speed, 4)
         keep_audio = bool(clip.get("keep_audio", False)) and src_has_audio
         has_real_audio = keep_audio
-        stabilize = bool(clip.get("stabilize", False))
+        stabilize = policy["stabilize"]
         audio_gain = float(clip.get("audio_gain", 1.0))
         audio_fade = float(clip.get("audio_fade", 0.05))
         cache_payload = {
@@ -377,6 +555,7 @@ def render_timeline(
     ensure_dirs()
     t0 = time.perf_counter()
     spec = load_json(timeline_path)
+    validate_timeline(spec)
 
     chosen_preset = preset_name or spec.get("preset", "landscape_1080p")
     preset = PRESETS.get(chosen_preset, PRESETS["landscape_1080p"])
@@ -700,7 +879,14 @@ def main() -> None:
     parser.add_argument("--preset", choices=sorted(PRESETS), default=None, help="Override render preset.")
     parser.add_argument("--output", type=Path, default=None, help="Override output file path.")
     parser.add_argument("--cpu-only", action="store_true", help="Force libx264 software encoding.")
+    parser.add_argument("--validate-only", action="store_true", help="Validate timeline rules without rendering.")
     args = parser.parse_args()
+
+    if args.validate_only:
+        spec = load_json(args.timeline)
+        roles = validate_timeline(spec)
+        print(f"Timeline valid ({len(roles)} clips): roles={roles}")
+        return
 
     result = render_timeline(
         timeline_path=args.timeline,

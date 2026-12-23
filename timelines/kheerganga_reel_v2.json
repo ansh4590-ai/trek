@@ -4,6 +4,7 @@
   "clips": [
     {
       "src": "20261219_124355.mp4",
+      "asset_role": "scenic",
       "in": 2.2,
       "out": 5.5,
       "speed": 0.96,
@@ -13,17 +14,8 @@
       "keep_audio": false
     },
     {
-      "src": "20261219_115725.mp4",
-      "in": 0.0,
-      "out": 2.40,
-      "speed": 1.0,
-      "fit": "cover",
-      "preserve_face": true,
-      "keep_audio": false,
-      "transition_in": { "type": "whip_left", "duration": 0.28 }
-    },
-    {
       "src": "20261219_120139.mp4",
+      "asset_role": "scenic",
       "in": 6.8,
       "out": 10.0,
       "speed": 1.33,
@@ -31,39 +23,48 @@
       "stabilize": true,
       "grade": { "contrast": 1.06, "saturation": 1.10 },
       "keep_audio": false,
-      "transition_in": { "type": "smoothleft", "duration": 0.24 }
+      "transition_in": { "type": "whip_left", "duration": 0.28 }
+    },
+    {
+      "src": "20261219_115725.mp4",
+      "asset_role": "face",
+      "in": 0.0,
+      "out": 2.40,
+      "fit": "contain",
+      "preserve_face": true,
+      "keep_audio": false
     },
     {
       "src": "20261219_120217.mp4",
+      "asset_role": "face",
       "in": 4.0,
       "out": 7.0,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
-      "keep_audio": false,
-      "transition_in": { "type": "fade", "duration": 0.20 }
+      "keep_audio": false
     },
     {
       "src": "20261219_120426.mp4",
+      "asset_role": "face",
       "in": 0.8,
       "out": 4.1,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": false
     },
     {
       "src": "20261219_124946.mp4",
+      "asset_role": "scenic",
       "in": 0.2,
       "out": 3.8,
       "speed": 1.50,
       "fit": "cover",
       "grade": { "contrast": 1.06, "saturation": 1.08 },
-      "keep_audio": false,
-      "transition_in": { "type": "whip_left", "duration": 0.26 }
+      "keep_audio": false
     },
     {
       "src": "20261219_135324.jpg",
+      "asset_role": "scenic",
       "type": "image",
       "duration": 1.60,
       "fit": "blur_bg",
@@ -73,28 +74,28 @@
     },
     {
       "src": "20261219_140553.mp4",
+      "asset_role": "face",
       "in": 0.8,
       "out": 3.1,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": false
     },
     {
       "src": "20261219_141415.mp4",
+      "asset_role": "face",
       "in": 10.2,
       "out": 12.8,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": false
     },
     {
       "src": "20261219_141645.mp4",
+      "asset_role": "face",
       "in": 0.0,
       "out": 2.70,
-      "speed": 1.0,
-      "fit": "cover",
+      "fit": "contain",
       "preserve_face": true,
       "keep_audio": true,
       "audio_gain": 0.55,
@@ -102,16 +103,15 @@
     },
     {
       "src": ".cache/composites/comp_gorge_polaroids.mp4",
+      "asset_role": "composite",
       "in": 0.0,
       "out": 3.24,
-      "speed": 1.0,
-      "fit": "cover",
-      "preserve_face": true,
-      "keep_audio": false,
-      "transition_in": { "type": "whip_up", "duration": 0.26 }
+      "fit": "contain",
+      "keep_audio": false
     },
     {
       "src": "20261219_142400.mp4",
+      "asset_role": "scenic",
       "in": 23.8,
       "out": 26.0,
       "speed": 1.0,
@@ -123,6 +123,7 @@
     },
     {
       "src": "20261219_145313.mp4",
+      "asset_role": "scenic",
       "in": 0.5,
       "out": 2.1,
       "speed": 1.14,
@@ -132,6 +133,7 @@
     },
     {
       "src": "20261219_152534.jpg",
+      "asset_role": "face",
       "type": "image",
       "duration": 2.20,
       "fit": "blur_bg",
@@ -139,17 +141,18 @@
     },
     {
       "src": "20261219_190640.mp4",
+      "asset_role": "scenic",
       "in": 1.75,
       "out": 3.35,
       "speed": 0.62,
       "fit": "cover",
       "stabilize": true,
       "grade": { "brightness": 0.04, "contrast": 1.07 },
-      "keep_audio": false,
-      "transition_in": { "type": "fadeblack", "duration": 0.36 }
+      "keep_audio": false
     },
     {
       "src": "20261219_190913.mp4",
+      "asset_role": "scenic",
       "in": 0.0,
       "out": 1.62,
       "speed": 1.0,
@@ -159,6 +162,7 @@
     },
     {
       "src": "20261219_203454.mp4",
+      "asset_role": "scenic",
       "in": 1.0,
       "out": 3.7,
       "speed": 1.0,
@@ -170,16 +174,16 @@
     },
     {
       "src": ".cache/composites/comp_night_polaroids.mp4",
+      "asset_role": "composite",
       "in": 0.0,
       "out": 4.20,
-      "speed": 1.0,
-      "fit": "cover",
-      "preserve_face": true,
+      "fit": "contain",
       "keep_audio": false,
       "transition_in": { "type": "whip_left", "duration": 0.26 }
     },
     {
       "src": "20261220_080351.mp4",
+      "asset_role": "scenic",
       "in": 0.7,
       "out": 4.8,
       "speed": 1.28,
@@ -191,6 +195,7 @@
     },
     {
       "src": "20261220_080614.mp4",
+      "asset_role": "scenic",
       "in": 43.3,
       "out": 47.6,
       "speed": 1.87,
@@ -201,6 +206,7 @@
     },
     {
       "src": "20261220_081325.mp4",
+      "asset_role": "scenic",
       "in": 1.4,
       "out": 4.4,
       "speed": 1.36,
@@ -210,6 +216,7 @@
     },
     {
       "src": "20261220_081721.mp4",
+      "asset_role": "scenic",
       "in": 0.1,
       "out": 1.3,
       "speed": 1.0,
@@ -219,6 +226,7 @@
     },
     {
       "src": "20261220_081755.mp4",
+      "asset_role": "scenic",
       "in": 2.9,
       "out": 5.4,
       "speed": 1.14,
@@ -228,6 +236,7 @@
     },
     {
       "src": "20261220_083032.jpg",
+      "asset_role": "face",
       "type": "image",
       "duration": 1.80,
       "fit": "blur_bg",
@@ -235,6 +244,7 @@
     },
     {
       "src": "20261220_090534.jpg",
+      "asset_role": "face",
       "type": "image",
       "duration": 1.80,
       "fit": "blur_bg",
@@ -242,15 +252,16 @@
     },
     {
       "src": "20261220_154535.jpg",
+      "asset_role": "scenic",
       "type": "image",
       "duration": 1.80,
       "fit": "blur_bg",
       "ken_burns": "zoom_out",
-      "grade": { "brightness": 0.04, "contrast": 1.08, "saturation": 1.10 },
-      "transition_in": { "type": "whip_left", "duration": 0.26 }
+      "grade": { "brightness": 0.04, "contrast": 1.08, "saturation": 1.10 }
     },
     {
       "src": "20261220_154621.mp4",
+      "asset_role": "scenic",
       "in": 1.4,
       "out": 7.4,
       "speed": 1.03,
@@ -259,7 +270,8 @@
       "grade": { "contrast": 1.07, "saturation": 1.12 },
       "keep_audio": true,
       "audio_gain": 0.34,
-      "audio_fade": 0.80
+      "audio_fade": 0.80,
+      "transition_in": { "type": "whip_left", "duration": 0.26 }
     }
   ],
   "overlays": [
@@ -285,29 +297,29 @@
       "style": "kinetic_pill",
       "text": "12:02  •  PARVATI RIVER",
       "accent_rgba": [110, 232, 205, 255],
-      "start": 7.65,
+      "start": 8.10,
       "duration": 2.75
     },
     {
       "style": "kinetic_pill",
       "text": "14:05  •  PINE ASCENT",
       "accent_rgba": [165, 235, 165, 255],
-      "start": 17.42,
+      "start": 18.15,
       "duration": 2.05
     },
     {
       "style": "kinetic_pill",
       "text": "14:16  •  SNOW BRIDGE",
       "accent_rgba": [140, 224, 255, 255],
-      "start": 22.35,
+      "start": 23.05,
       "duration": 2.25
     },
     {
       "style": "kinetic_pill",
       "text": "15:25  •  BASE CAMP",
       "accent_rgba": [255, 206, 110, 255],
-      "start": 31.38,
-      "duration": 1.75
+      "start": 32.35,
+      "duration": 1.85
     },
     {
       "style": "kinetic_chapter",
@@ -315,21 +327,21 @@
       "text": "NIGHT",
       "subtitle": "Sub-Zero Camp Life",
       "accent_rgba": [255, 168, 88, 255],
-      "start": 33.30,
-      "duration": 2.25
+      "start": 34.55,
+      "duration": 2.30
     },
     {
       "style": "kinetic_pill",
       "text": "19:09  •  HOT CHAI",
       "accent_rgba": [255, 178, 95, 255],
-      "start": 35.80,
+      "start": 37.10,
       "duration": 1.45
     },
     {
       "style": "kinetic_pill",
       "text": "20:34  •  TORCHLIGHT WALK",
       "accent_rgba": [180, 220, 255, 255],
-      "start": 37.45,
+      "start": 38.75,
       "duration": 2.25
     },
     {
@@ -338,28 +350,28 @@
       "text": "DAY 2",
       "subtitle": "Temple & Hot Springs",
       "accent_rgba": [125, 218, 255, 255],
-      "start": 43.82,
+      "start": 45.10,
       "duration": 2.65
     },
     {
       "style": "kinetic_pill",
       "text": "08:06  •  SHIVA TEMPLE",
       "accent_rgba": [120, 235, 175, 255],
-      "start": 46.75,
+      "start": 48.05,
       "duration": 2.00
     },
     {
       "style": "kinetic_pill",
       "text": "08:13  •  HOT SPRING",
       "accent_rgba": [110, 232, 205, 255],
-      "start": 48.98,
+      "start": 50.28,
       "duration": 1.95
     },
     {
       "style": "kinetic_pill",
       "text": "09:05  •  SUMMIT RIDGE",
       "accent_rgba": [255, 206, 110, 255],
-      "start": 56.35,
+      "start": 57.65,
       "duration": 1.45
     },
     {
@@ -368,26 +380,26 @@
       "text": "THE RETURN",
       "subtitle": "Back to the Valley",
       "accent_rgba": [96, 232, 198, 255],
-      "start": 57.95,
-      "duration": 2.15
+      "start": 59.45,
+      "duration": 1.85
     },
     {
       "style": "kinetic_outro",
       "text": "UNTIL | NEXT TIME",
       "subtitle": "KHEERGANGA  •  19–20 DEC  •  2,960M",
       "accent_rgba": [255, 112, 67, 255],
-      "start": 60.50,
-      "duration": 4.70
+      "start": 61.80,
+      "duration": 4.65
     }
   ],
   "sfx": [
     { "type": "whoosh", "at": 0.05, "volume": 0.25 },
-    { "type": "snap", "at": 24.72, "volume": 0.24 },
-    { "type": "snap", "at": 25.42, "volume": 0.24 },
-    { "type": "whoosh", "at": 33.10, "volume": 0.25 },
-    { "type": "snap", "at": 39.82, "volume": 0.24 },
-    { "type": "snap", "at": 40.62, "volume": 0.24 },
-    { "type": "whoosh", "at": 43.60, "volume": 0.25 }
+    { "type": "snap", "at": 25.70, "volume": 0.24 },
+    { "type": "snap", "at": 26.40, "volume": 0.24 },
+    { "type": "whoosh", "at": 34.40, "volume": 0.25 },
+    { "type": "snap", "at": 41.15, "volume": 0.24 },
+    { "type": "snap", "at": 41.95, "volume": 0.24 },
+    { "type": "whoosh", "at": 44.90, "volume": 0.25 }
   ],
   "audio_tracks": [
     {

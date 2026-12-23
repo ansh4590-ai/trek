@@ -8,8 +8,8 @@ A 100% free, open-source, offline video cataloging, beat/style analysis, kinetic
 - **30fps Kinetic Typography (`engine/motion_overlays.py` & `engine/overlays.py`)**: Renders lossless RGBA `.mov` (`qtrle`) overlays with masked letter-by-letter hero reveals, slide-out chapter banners, animated telemetry pills, and outro cards.
 - **Animated Polaroid Collages & Local SFX (`engine/build_composites.py` & `engine/sfx.py`)**: Generates spring-eased Polaroid drop-in sequences and synthesized stereo whoosh/whip/snap transition sound effects locally with NumPy and SciPy.
 - **Two-Stage FFmpeg Timeline Compiler (`engine/render_engine.py`)**:
-  - Automatic 10-bit HLG/PQ HDR (`arib-std-b67`) to Rec.709 Hable tone mapping.
-  - `preserve_face` mode to keep clips/photos containing faces at `1.0x` speed, uncropped, and free of artificial color shifts.
+  - Automatic 10-bit HLG/PQ HDR (`arib-std-b67`, `smpte2084`) to Rec.709 Hable tone mapping.
+  - Explicit asset rules (`face`, `composite`, `scenic`) and pre-render validation (`--validate-only`): `preserve_face` clips default to uncropped `contain` (or `blur_bg`), force `1.0x` speed, disable `stabilize`/`ken_burns`/grading, and reject blurring/overlapping transitions into or out of protected clips.
   - Directional motion-blur whip transitions (`whip_left`, `whip_up`, `zoom_blur`), `xfade`/`acrossfade`, `vidstab` stabilization, Ken Burns motion, `sidechaincompress` audio ducking, EBU R128 `loudnorm`, and Intel QSV / NVIDIA NVENC / `libx264` support.
 
 ## Setup (Free Tools Only)
